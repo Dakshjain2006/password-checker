@@ -62,6 +62,17 @@ function toggleVis() {
 }
 
 /**
+ * Cryptographically secure random whole number from 0 to max - 1.
+ * Values that would make some results more likely than others are thrown away.
+ */
+function randomInt(max) {
+  const limit = Math.floor(2 ** 32 / max) * max;
+  const buffer = new Uint32Array(1);
+  do { crypto.getRandomValues(buffer); } while (buffer[0] >= limit);
+  return buffer[0] % max;
+}
+
+/**
  * Generate a strong random password.
  */
 function generate() {
@@ -74,15 +85,20 @@ function generate() {
   const all = charSets.join('');
 
   // Ensure at least one char from each set
-  let pw = charSets.map(s => s[Math.floor(Math.random() * s.length)]).join('');
+  let pw = charSets.map(s => s[randomInt(s.length)]).join('');
 
   // Fill to 16 characters
   for (let i = pw.length; i < 16; i++) {
-    pw += all[Math.floor(Math.random() * all.length)];
+    pw += all[randomInt(all.length)];
   }
 
-  // Shuffle
-  pw = pw.split('').sort(() => 0.5 - Math.random()).join('');
+  // Fisher-Yates shuffle: every order is equally likely
+  const chars = pw.split('');
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  pw = chars.join('');
 
   const input = document.getElementById('pw');
   input.type = 'text';
